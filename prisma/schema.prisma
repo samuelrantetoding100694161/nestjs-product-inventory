@@ -1,0 +1,110 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid()) @db.Uuid
+  email         String         @unique
+  name          String         @unique
+  password      String
+  role          String         @default("Owner")
+  refreshTokens RefreshToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  token     String
+  userId    String   @db.Uuid // Corrected to match the User.id UUID
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade) // Correct relation
+  
+  @@index([expiresAt]) // Optimize queries filtering by expiresAt
+}
+
+
+
+model ProductList {
+  id       String   @id @default(uuid()) @db.Uuid
+  no Int    @unique
+  image String
+  brochure Boolean @default(false)
+  productName String
+  category Category //change string to enum
+  customerPrice Decimal @db.Decimal(15, 0)
+  resellerPrice Decimal @db.Decimal(15, 0)
+  description String
+  videoTutorial String
+  deleted Boolean  @default(false)
+}
+
+model Reseller {
+  id       String   @id @default(uuid()) @db.Uuid
+  no  Int   @unique
+  storePhoto  String
+  shopName  String  @unique
+  owner   String 
+  roles   String
+  email   String    @unique
+  phone   String
+  address1  String
+  address2  String
+  city    String
+  printerA3 Boolean
+  printerA4 Boolean
+} 
+
+model ReportOrder{
+  id       String   @id @default(uuid()) @db.Uuid
+  no  Int @unique
+  date  DateTime  @default(now())
+  invoice String
+  invoiceNumber String  @unique
+  roles BuyerRole
+  category  Category
+  orderStatus OrderStatus @default(NEW)
+  paymentStatus PaymentStatus @default(PENDING)
+  taskStatus  TaskStatus  @default(WAITING)
+  notes String
+
+}
+enum BuyerRole{
+  CUSTOMER 
+  RESELLER 
+  DISTRIBUTOR
+}
+enum Category{
+  A3
+  A4
+  MJ
+  ML
+}
+enum OrderStatus{
+  NEW
+  FINISH
+  PROGRESS
+  CANCEL
+}
+enum PaymentStatus{
+  PENDING
+  SUCCESS
+  SETTLEMENT
+  CANCEL
+  REFUND
+  REJECTED
+}
+enum TaskStatus{
+  WAITING
+  APPROVED
+  COMPLETE
+}
